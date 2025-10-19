@@ -37,12 +37,18 @@ import com.palmergames.bukkit.towny.object.TownyObject;
 import com.palmergames.bukkit.towny.object.TownyWorld;
 import com.palmergames.bukkit.towny.utils.TownRuinUtil;
 
+import static codes.antti.bluemaptowny.StringUtil.*;
+
 public final class BlueMapTowny extends JavaPlugin {
     private final Map<UUID, MarkerSet> townMarkerSets = new ConcurrentHashMap<>();
     private Configuration config;
 
+    private static BlueMapTowny instance;
+    public static BlueMapTowny getInstance() { return instance;}
+
     @Override
     public void onEnable() {
+        instance = this;
         BlueMapAPI.onEnable((api) -> {
             saveDefaultConfig();
             reloadConfig();
@@ -95,42 +101,6 @@ public final class BlueMapTowny extends JavaPlugin {
             updateMarkers();
         } catch (Throwable t) {
             getLogger().warning("updateMarkers threw: " + t.toString());
-        }
-    }
-
-    private Color getFillColor(Town town) {
-        String opacity = String.format("%02X", (int) Math.max(0, Math.min(255, this.config.getDouble("style.fill-opacity", 0.4D) * 255)));
-        try {
-            if (this.config.getBoolean("dynamic-town-colors", false)) {
-                String hex = town == null ? null : town.getMapColorHexCode();
-                if (hex != null && !hex.isEmpty()) return new Color("#" + hex + opacity);
-            }
-            if (this.config.getBoolean("dynamic-nation-colors", false)) {
-                String hex = town == null ? null : town.getNationMapColorHexCode();
-                if (hex != null && !hex.isEmpty()) return new Color("#" + hex + opacity);
-            }
-            String base = nonEmpty(this.config.getString("style.fill-color"), "#00FF00"); // default green-ish
-            return new Color(base + opacity);
-        } catch (Throwable t) {
-            return new Color("#00FF00" + opacity);
-        }
-    }
-
-    private Color getLineColor(Town town) {
-        String opacity = String.format("%02X", (int) Math.max(0, Math.min(255, this.config.getDouble("style.border-opacity", 0.8D) * 255)));
-        try {
-            if (this.config.getBoolean("dynamic-nation-colors", false)) {
-                String hex = town == null ? null : town.getNationMapColorHexCode();
-                if (hex != null && !hex.isEmpty()) return new Color("#" + hex + opacity);
-            }
-            if (this.config.getBoolean("dynamic-town-colors", false)) {
-                String hex = town == null ? null : town.getMapColorHexCode();
-                if (hex != null && !hex.isEmpty()) return new Color("#" + hex + opacity);
-            }
-            String base = nonEmpty(this.config.getString("style.border-color"), "#000000");
-            return new Color(base + opacity);
-        } catch (Throwable t) {
-            return new Color("#000000" + opacity);
         }
     }
 
@@ -320,9 +290,9 @@ public final class BlueMapTowny extends JavaPlugin {
                             ShapeMarker.Builder builder = new ShapeMarker.Builder()
                                     .label(townName)
                                     .detail(townDetails)
-                                    .lineColor(getLineColor(town))
+                                    .lineColor(ColorUtil.getLineColor(town))
                                     .lineWidth(Math.max(0, this.config.getInt("style.border-width", 2)))
-                                    .fillColor(getFillColor(town))
+                                    .fillColor(ColorUtil.getFillColor(town))
                                     .depthTestEnabled(false)
                                     .shape(cheese.getShape(), (float) layerY);
                             try {
@@ -474,14 +444,6 @@ public final class BlueMapTowny extends JavaPlugin {
         }
     }
 
-    private static String[] capWithMore(String[] arr, int max) {
-        if (arr == null) return new String[0];
-        if (arr.length <= max) return arr;
-        String[] out = Arrays.copyOf(arr, max);
-        out[max - 1] = "and more...";
-        return out;
-    }
-
     private static <T> List<T> safeList(Collection<T> in) {
         if (in == null) return Collections.emptyList();
         List<T> list = new ArrayList<>(in.size());
@@ -489,11 +451,5 @@ public final class BlueMapTowny extends JavaPlugin {
         return list;
     }
 
-    private static String safe(String s) {
-        return s == null ? "" : s;
-    }
 
-    private static String nonEmpty(String s, String fallback) {
-        return (s == null || s.isEmpty()) ? fallback : s;
-    }
 }
