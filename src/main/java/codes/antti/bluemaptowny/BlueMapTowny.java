@@ -43,46 +43,21 @@ public final class BlueMapTowny extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        final boolean isFolia = isFolia();
         BlueMapAPI.onEnable((api) -> {
             saveDefaultConfig();
             reloadConfig();
             this.config = getConfig();
             initMarkerSets();
             long intervalSec = Math.max(1L, this.config.getLong("update-interval", 30L));
-            if (isFolia) {
-                Bukkit.getServer().getAsyncScheduler().runAtFixedRate(
-                        this,
-                        task -> safeUpdateMarkers(),
-                        1L,
-                        intervalSec,
-                        TimeUnit.SECONDS
-                );
-            } else {
-                Bukkit.getScheduler().runTaskTimerAsynchronously(
-                        this,
-                        this::safeUpdateMarkers,
-                        0L,
-                        intervalSec * 20L
-                );
-            }
+            Bukkit.getServer().getAsyncScheduler().runAtFixedRate(
+                    this,
+                    task -> safeUpdateMarkers(),
+                    1L,
+                    intervalSec,
+                    TimeUnit.SECONDS
+            );
         });
-        BlueMapAPI.onDisable((api) -> {
-            if (isFolia()) {
-                Bukkit.getServer().getGlobalRegionScheduler().cancelTasks(this);
-            } else {
-                Bukkit.getScheduler().cancelTasks(this);
-            }
-        });
-    }
-
-    private static boolean isFolia() {
-        try {
-            Class.forName("io.papermc.paper.threadedregions.RegionizedServer");
-            return true;
-        } catch (ClassNotFoundException e) {
-            return false;
-        }
+        BlueMapAPI.onDisable((api) -> {Bukkit.getServer().getGlobalRegionScheduler().cancelTasks(this);});
     }
 
     private void initMarkerSets() {
